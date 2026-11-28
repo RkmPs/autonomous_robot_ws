@@ -1,0 +1,18 @@
+# Hasil build ROS 2 (bisa dibuat ulang)
+build/
+install/
+log/
+
+# File sementara
+*.bak
+*.bak[0-9]
+*.swp
+*~
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+
+# Hasil diagnosis
+diag*.txt
+test_after*.txt

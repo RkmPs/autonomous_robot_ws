@@ -1,0 +1,37 @@
+controller_manager:
+  ros__parameters:
+    update_rate: 100
+    joint_state_broadcaster:
+      type: joint_state_broadcaster/JointStateBroadcaster
+    omni_base_controller:
+      type: omni_wheel_drive_controller/OmniWheelDriveController
+omni_base_controller:
+  ros__parameters:
+    wheel_offset: 0.0
+    wheel_names:
+    - wheel_1_joint
+    - wheel_2_joint
+    - wheel_3_joint
+    robot_radius: 0.275
+    wheel_radius: 0.052
+    odom_frame_id: odom
+    base_frame_id: base_footprint
+    open_loop: false
+    position_feedback: true
+    enable_odom_tf: true
+    cmd_vel_timeout: 0.5
+    diagonal_covariance:
+      pose:
+      - 0.001
+      - 0.001
+      - 0.001
+      - 0.001
+      - 0.001
+      - 0.01
+      twist:
+      - 0.001
+      - 0.001
+      - 0.001
+      - 0.001
+      - 0.001
+      - 0.01
