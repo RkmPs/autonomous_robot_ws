@@ -17,6 +17,8 @@ setup(
             glob('launch/*.launch.py')),
         (os.path.join('share', package_name, 'config'),
             glob('config/*.yaml')),
+        (os.path.join('share', package_name, 'maps'),
+            glob('maps/*')),
     ],
     package_data={'': ['py.typed']},
     install_requires=['setuptools'],
