@@ -1,0 +1,18 @@
+# Goal: tujuan di frame map
+float64 x
+float64 y
+float64 yaw            # radian
+float32 timeout_sec    # 0 = pakai default task manager
+---
+# Result
+bool success
+string outcome         # SUCCEEDED | FAILED | CANCELED | REJECTED
+uint16 nav2_error_code # kode mentah dari NavigateToPose (0 = NONE)
+string message
+float32 final_distance # meter, jarak robot ke goal saat tugas berakhir
+---
+# Feedback
+string state           # PRECHECK | NAVIGATING | CANCELING
+float32 distance_remaining
+float32 elapsed_sec
+int16 recoveries
