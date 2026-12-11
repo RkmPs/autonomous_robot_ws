@@ -1,0 +1,363 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="autonomous_transporter">
+
+  <!--
+    Updated from amr_transporter_3d_mini_pc.html.
+    Source coordinates: Three.js X/Y/Z in mm, with Y vertical.
+    ROS conversion: ROS X = source X, ROS Y = -source Z, ROS Z = source Y - 13 mm.
+    The 13 mm offset places the omniwheel outer radius (52 mm) on z=0:
+    source wheel center Y=65 mm, radius=52 mm.
+  -->
+
+  <xacro:property name="mm" value="0.001"/>
+  <xacro:property name="wheel_radius" value="0.052"/>
+  <xacro:property name="wheel_width" value="0.006"/>
+  <xacro:property name="wheel_radial_distance" value="0.275"/>
+  <xacro:property name="motor_radial_distance" value="0.209"/>
+
+  <material name="aluminium"><color rgba="0.71 0.70 0.66 1"/></material>
+  <material name="deck"><color rgba="0.83 0.82 0.78 1"/></material>
+  <material name="battery_orange"><color rgba="0.94 0.62 0.15 1"/></material>
+  <material name="teal"><color rgba="0.11 0.62 0.46 1"/></material>
+  <material name="motor_grey"><color rgba="0.37 0.37 0.35 1"/></material>
+  <material name="wheel_dark"><color rgba="0.27 0.27 0.25 1"/></material>
+  <material name="hub_purple"><color rgba="0.50 0.47 0.87 1"/></material>
+  <material name="lidar_brown"><color rgba="0.60 0.22 0.11 1"/></material>
+  <material name="lidar_black"><color rgba="0.29 0.10 0.05 1"/></material>
+  <material name="pc_purple"><color rgba="0.33 0.29 0.72 1"/></material>
+  <material name="cable_orange"><color rgba="0.85 0.33 0.19 1"/></material>
+
+  <link name="base_footprint">
+  <inertial>
+    <origin xyz="0 0 0.18" rpy="0 0 0"/>
+    <mass value="10.0"/>
+    <inertia
+      ixx="0.21008"
+      ixy="0"
+      ixz="0"
+      iyy="0.31042"
+      iyz="0"
+      izz="0.31633"/>
+  	</inertial>
+	</link>
+
+  <!-- Reusable static box component. Dimensions and positions are metres. -->
+  <xacro:macro name="box_part" params="name sx sy sz x y z material">
+    <link name="${name}">
+      <visual>
+        <geometry><box size="${sx} ${sy} ${sz}"/></geometry>
+        <material name="${material}"/>
+      </visual>
+      <collision>
+        <geometry><box size="${sx} ${sy} ${sz}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}_fixed_joint" type="fixed">
+      <parent link="base_footprint"/>
+      <child link="${name}"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Reusable vertical cylinder component; cylinder axis is ROS Z. -->
+  <xacro:macro name="vertical_cylinder" params="name radius length x y z material">
+    <link name="${name}">
+      <visual>
+        <geometry><cylinder radius="${radius}" length="${length}"/></geometry>
+        <material name="${material}"/>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="${radius}" length="${length}"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}_fixed_joint" type="fixed">
+      <parent link="base_footprint"/>
+      <child link="${name}"/>
+      <origin xyz="${x} ${y} ${z}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Main frame: dimensions/centres transcribed from the HTML model. -->
+  <xacro:box_part name="bottom_plate"
+    sx="0.500" sy="0.360" sz="0.003"
+    x="0" y="0" z="0.0165" material="aluminium"/>
+
+  <xacro:box_part name="middle_deck"
+    sx="0.476" sy="0.336" sz="0.002"
+    x="0" y="0" z="0.162" material="deck"/>
+
+  <xacro:box_part name="top_deck"
+    sx="0.476" sy="0.336" sz="0.003"
+    x="0" y="0" z="0.3385" material="deck"/>
+
+  <!-- Four 20 x 20 mm support posts, 319 mm tall. -->
+  <xacro:box_part name="support_post_1"
+    sx="0.020" sy="0.020" sz="0.319"
+    x="-0.230" y="-0.158" z="0.1775" material="aluminium"/>
+  <xacro:box_part name="support_post_2"
+    sx="0.020" sy="0.020" sz="0.319"
+    x="-0.230" y="0.158" z="0.1775" material="aluminium"/>
+  <xacro:box_part name="support_post_3"
+    sx="0.020" sy="0.020" sz="0.319"
+    x="0.230" y="-0.158" z="0.1775" material="aluminium"/>
+  <xacro:box_part name="support_post_4"
+    sx="0.020" sy="0.020" sz="0.319"
+    x="0.230" y="0.158" z="0.1775" material="aluminium"/>
+
+  <!-- Battery: 300 x 230 x 58 mm. -->
+  <xacro:box_part name="battery"
+    sx="0.300" sy="0.230" sz="0.058"
+    x="0" y="0" z="0.047" material="battery_orange"/>
+
+  <!-- Electronics blocks shown in the supplied mechanical HTML. -->
+  <xacro:box_part name="electronics_1"
+    sx="0.052" sy="0.021" sz="0.005"
+    x="-0.180" y="-0.080" z="0.1655" material="teal"/>
+  <xacro:box_part name="electronics_2"
+    sx="0.060" sy="0.045" sz="0.015"
+    x="-0.150" y="0.060" z="0.1705" material="teal"/>
+  <xacro:box_part name="electronics_3"
+    sx="0.060" sy="0.045" sz="0.015"
+    x="-0.150" y="0.005" z="0.1705" material="teal"/>
+  <xacro:box_part name="electronics_4"
+    sx="0.050" sy="0.030" sz="0.010"
+    x="-0.170" y="0.120" z="0.168" material="teal"/>
+  <xacro:box_part name="electronics_5"
+    sx="0.050" sy="0.030" sz="0.010"
+    x="-0.100" y="0.125" z="0.168" material="teal"/>
+  <xacro:box_part name="electronics_6"
+    sx="0.025" sy="0.020" sz="0.006"
+    x="-0.190" y="-0.125" z="0.169" material="teal"/>
+  <xacro:box_part name="electronics_7"
+    sx="0.085" sy="0.042" sz="0.020"
+    x="0.150" y="0" z="0.173" material="teal"/>
+  <xacro:box_part name="electronics_8"
+    sx="0.040" sy="0.015" sz="0.015"
+    x="0.170" y="0.100" z="0.1705" material="teal"/>
+
+  <!-- Mini PC: 100 x 70 x 35 mm. -->
+  <xacro:box_part name="mini_pc"
+    sx="0.100" sy="0.070" sz="0.035"
+    x="-0.020" y="-0.040" z="0.1805" material="pc_purple"/>
+
+  <!-- Sensor mast and 2D LiDAR assembly.
+       Mast length 247 mm; LiDAR body diameter 70 mm, height 35 mm. -->
+  <xacro:vertical_cylinder name="sensor_mast"
+    radius="0.008" length="0.247"
+    x="0" y="0" z="0.4635" material="aluminium"/>
+
+  <xacro:vertical_cylinder name="lidar_body"
+    radius="0.035" length="0.035"
+    x="0" y="0" z="0.6045" material="lidar_brown"/>
+
+  <xacro:vertical_cylinder name="lidar_top"
+    radius="0.014" length="0.012"
+    x="0" y="0" z="0.628" material="lidar_black"/>
+
+  <!-- LiDAR scan frame at the top surface of the visual assembly. -->
+  <link name="lidar_sensor_link"/>
+
+  <joint name="lidar_sensor_fixed_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="lidar_sensor_link"/>
+    <origin xyz="0 0 0.6345" rpy="0 0 0"/>
+  </joint>
+
+  <!-- Functional 2D GPU LiDAR sensor. -->
+  <gazebo reference="lidar_sensor_link">
+    <sensor name="lidar_sensor" type="gpu_lidar">
+      <pose>0 0 0 0 0 0</pose>
+      <topic>/scan</topic>
+      <gz_frame_id>lidar_sensor_link</gz_frame_id>
+      <update_rate>10</update_rate>
+
+      <ray>
+        <scan>
+          <horizontal>
+            <samples>720</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.14159265359</min_angle>
+            <max_angle>3.14159265359</max_angle>
+          </horizontal>
+          <vertical>
+            <samples>1</samples>
+            <resolution>1</resolution>
+            <min_angle>0</min_angle>
+            <max_angle>0</max_angle>
+          </vertical>
+        </scan>
+
+        <range>
+          <min>0.08</min>
+          <max>12.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </ray>
+
+      <always_on>true</always_on>
+      <visualize>true</visualize>
+    </sensor>
+  </gazebo>
+
+  <!-- Three motor housings at 120 degree intervals. -->
+  <xacro:macro name="motor" params="name angle">
+    <link name="${name}">
+      <visual>
+        <geometry><box size="0.044 0.084 0.044"/></geometry>
+        <material name="motor_grey"/>
+      </visual>
+      <collision>
+        <geometry><box size="0.044 0.084 0.044"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}_fixed_joint" type="fixed">
+      <parent link="base_footprint"/>
+      <child link="${name}"/>
+      <origin
+        xyz="${motor_radial_distance*cos(angle)} ${-motor_radial_distance*sin(angle)} 0.052"
+        rpy="0 0 ${-angle}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Free-spinning roller: rotates about the wheel's tangent direction -->
+  <xacro:property name="roller_circle" value="0.042"/>
+  <xacro:macro name="roller" params="wheel k row">
+    <link name="wheel_${wheel}_roller_${k}_${row}">
+      <inertial>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <mass value="0.01"/>
+        <inertia ixx="1e-6" ixy="0" ixz="0" iyy="1e-6" iyz="0" izz="1e-6"/>
+      </inertial>
+      <visual>
+        <geometry><cylinder radius="0.010" length="0.018"/></geometry>
+        <material name="wheel_dark"/>
+      </visual>
+      <collision>
+        <geometry><cylinder radius="0.010" length="0.018"/></geometry>
+      </collision>
+    </link>
+    <joint name="wheel_${wheel}_roller_${k}_${row}_joint" type="continuous">
+      <parent link="wheel_${wheel}"/>
+      <child link="wheel_${wheel}_roller_${k}_${row}"/>
+      <origin xyz="${roller_circle*cos(k*pi/6+row*pi/12)} ${roller_circle*sin(k*pi/6+row*pi/12)} ${-0.011+row*0.022}"
+              rpy="0 ${pi/2} ${k*pi/6+row*pi/12+pi/2}"/>
+      <axis xyz="0 0 1"/>
+      <dynamics damping="0.0001" friction="0.0"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- Three radial omniwheel assemblies. -->
+  <xacro:macro name="omniwheel" params="index angle">
+    <link name="wheel_${index}">
+
+	<inertial>
+  <origin xyz="0 0 0" rpy="0 0 0"/>
+  <mass value="0.30"/>
+  <inertia
+    ixx="0.0002037"
+    ixy="0"
+    ixz="0"
+    iyy="0.0002037"
+    iyz="0"
+    izz="0.0004056"/>
+</inertial>
+	
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+        <material name="aluminium"/>
+      </visual>
+    </link>
+    <joint name="wheel_${index}_joint" type="continuous">
+      <parent link="base_footprint"/>
+      <child link="wheel_${index}"/>
+      <origin
+            xyz="${wheel_radial_distance*cos(angle + pi/2)} ${-wheel_radial_distance*sin(angle + pi/2)} 0.052"
+        rpy="0 1.57079632679 ${-angle - pi/2}"/>
+      <axis xyz="0 0 1"/>
+    </joint>
+
+    <link name="wheel_${index}_hub">
+  <visual>
+    <geometry><cylinder radius="0.018" length="0.038"/></geometry>
+    <material name="hub_purple"/>
+  </visual>
+</link>
+
+    <joint name="wheel_${index}_hub_joint" type="fixed">
+      <parent link="wheel_${index}"/>
+      <child link="wheel_${index}_hub"/>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+    </joint>
+
+    <!-- 24 rollers per wheel: revolute joints, tangent axis, outer radius = wheel_radius -->
+    <xacro:roller wheel="${index}" k="0" row="0"/>
+    <xacro:roller wheel="${index}" k="1" row="0"/>
+    <xacro:roller wheel="${index}" k="2" row="0"/>
+    <xacro:roller wheel="${index}" k="3" row="0"/>
+    <xacro:roller wheel="${index}" k="4" row="0"/>
+    <xacro:roller wheel="${index}" k="5" row="0"/>
+    <xacro:roller wheel="${index}" k="6" row="0"/>
+    <xacro:roller wheel="${index}" k="7" row="0"/>
+    <xacro:roller wheel="${index}" k="8" row="0"/>
+    <xacro:roller wheel="${index}" k="9" row="0"/>
+    <xacro:roller wheel="${index}" k="10" row="0"/>
+    <xacro:roller wheel="${index}" k="11" row="0"/>
+    <xacro:roller wheel="${index}" k="0" row="1"/>
+    <xacro:roller wheel="${index}" k="1" row="1"/>
+    <xacro:roller wheel="${index}" k="2" row="1"/>
+    <xacro:roller wheel="${index}" k="3" row="1"/>
+    <xacro:roller wheel="${index}" k="4" row="1"/>
+    <xacro:roller wheel="${index}" k="5" row="1"/>
+    <xacro:roller wheel="${index}" k="6" row="1"/>
+    <xacro:roller wheel="${index}" k="7" row="1"/>
+    <xacro:roller wheel="${index}" k="8" row="1"/>
+    <xacro:roller wheel="${index}" k="9" row="1"/>
+    <xacro:roller wheel="${index}" k="10" row="1"/>
+    <xacro:roller wheel="${index}" k="11" row="1"/>
+  </xacro:macro>
+
+  <xacro:motor name="motor_1" angle="0"/>
+  <xacro:motor name="motor_2" angle="${2*pi/3}"/>
+  <xacro:motor name="motor_3" angle="${4*pi/3}"/>
+
+  <xacro:omniwheel index="1" angle="${-pi/2}"/>
+<xacro:omniwheel index="2" angle="${5*pi/6}"/>
+<xacro:omniwheel index="3" angle="${pi/6}"/>
+
+
+  <!-- ROS 2 Control: three omniwheel joints -->
+  <ros2_control name="GazeboSimSystem" type="system">
+    <hardware>
+      <plugin>gz_ros2_control/GazeboSimSystem</plugin>
+    </hardware>
+
+    <joint name="wheel_1_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="wheel_2_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+
+    <joint name="wheel_3_joint">
+      <command_interface name="velocity"/>
+      <state_interface name="position"/>
+      <state_interface name="velocity"/>
+    </joint>
+  </ros2_control>
+
+  <!-- Gazebo Sim ROS 2 Control plugin -->
+  <gazebo>
+    <plugin
+      filename="gz_ros2_control-system"
+      name="gz_ros2_control::GazeboSimROS2ControlPlugin">
+      <parameters>$(find robot_description)/config/controllers.yaml</parameters>
+    </plugin>
+  </gazebo>
+
+</robot>

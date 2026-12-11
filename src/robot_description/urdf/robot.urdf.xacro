@@ -7,6 +7,12 @@
     ROS conversion: ROS X = source X, ROS Y = -source Z, ROS Z = source Y - 13 mm.
     The 13 mm offset places the omniwheel outer radius (52 mm) on z=0:
     source wheel center Y=65 mm, radius=52 mm.
+
+    Chassis update (Dec 2026): the three decks are octagonal prisms (meshes/*.stl)
+    that narrow toward the two-wheel side (-X), following the SolidWorks
+    3-tier assembly. Wheels, motors, electronics and base_footprint are unchanged.
+    6 support posts. LiDAR moved to the narrow end (lidar_x), cargo area on +X.
+    Previous version kept as robot_urdf_old.xacro.
   -->
 
   <xacro:property name="mm" value="0.001"/>
@@ -14,6 +20,13 @@
   <xacro:property name="wheel_width" value="0.006"/>
   <xacro:property name="wheel_radial_distance" value="0.275"/>
   <xacro:property name="motor_radial_distance" value="0.209"/>
+
+  <!-- LiDAR position relative to base_footprint (z values stay as before). -->
+  <xacro:property name="lidar_x" value="-0.22"/>
+  <xacro:property name="lidar_y" value="0"/>
+
+  <!-- Deck meshes (generated octagonal prisms, metres, origin = centre of plate thickness). -->
+  <xacro:property name="mesh_dir" value="file://$(find robot_description)/meshes"/>
 
   <material name="aluminium"><color rgba="0.71 0.70 0.66 1"/></material>
   <material name="deck"><color rgba="0.83 0.82 0.78 1"/></material>
@@ -77,32 +90,50 @@
     </joint>
   </xacro:macro>
 
-  <!-- Main frame: dimensions/centres transcribed from the HTML model. -->
-  <xacro:box_part name="bottom_plate"
-    sx="0.500" sy="0.360" sz="0.003"
-    x="0" y="0" z="0.0165" material="aluminium"/>
+  <!-- Reusable static mesh component (deck plates). -->
+  <xacro:macro name="mesh_part" params="name z material">
+    <link name="${name}">
+      <visual>
+        <geometry><mesh filename="${mesh_dir}/${name}.stl"/></geometry>
+        <material name="${material}"/>
+      </visual>
+      <collision>
+        <geometry><mesh filename="${mesh_dir}/${name}.stl"/></geometry>
+      </collision>
+    </link>
+    <joint name="${name}_fixed_joint" type="fixed">
+      <parent link="base_footprint"/>
+      <child link="${name}"/>
+      <origin xyz="0 0 ${z}" rpy="0 0 0"/>
+    </joint>
+  </xacro:macro>
 
-  <xacro:box_part name="middle_deck"
-    sx="0.476" sy="0.336" sz="0.002"
-    x="0" y="0" z="0.162" material="deck"/>
+  <!-- Main frame: octagonal decks, wide side +X, narrow side -X (two-wheel side).
+       bottom_plate (3 mm) corners: (0.240,+-0.180) (0.180,+-0.240) (-0.0643,+-0.240) (-0.300,+-0.1039)
+       middle/top decks inset 12 mm: (0.228,+-0.175) (0.175,+-0.228) (-0.0611,+-0.228) (-0.288,+-0.097) -->
+  <xacro:mesh_part name="bottom_plate" z="0.0165" material="aluminium"/>
+  <xacro:mesh_part name="middle_deck" z="0.162" material="deck"/>
+  <xacro:mesh_part name="top_deck" z="0.3385" material="deck"/>
 
-  <xacro:box_part name="top_deck"
-    sx="0.476" sy="0.336" sz="0.003"
-    x="0" y="0" z="0.3385" material="deck"/>
-
-  <!-- Four 20 x 20 mm support posts, 319 mm tall. -->
+  <!-- Six 20 x 20 mm support posts, 319 mm tall. -->
   <xacro:box_part name="support_post_1"
     sx="0.020" sy="0.020" sz="0.319"
-    x="-0.230" y="-0.158" z="0.1775" material="aluminium"/>
+    x="0.185" y="0.185" z="0.1775" material="aluminium"/>
   <xacro:box_part name="support_post_2"
     sx="0.020" sy="0.020" sz="0.319"
-    x="-0.230" y="0.158" z="0.1775" material="aluminium"/>
+    x="0.185" y="-0.185" z="0.1775" material="aluminium"/>
   <xacro:box_part name="support_post_3"
     sx="0.020" sy="0.020" sz="0.319"
-    x="0.230" y="-0.158" z="0.1775" material="aluminium"/>
+    x="-0.040" y="0.205" z="0.1775" material="aluminium"/>
   <xacro:box_part name="support_post_4"
     sx="0.020" sy="0.020" sz="0.319"
-    x="0.230" y="0.158" z="0.1775" material="aluminium"/>
+    x="-0.040" y="-0.205" z="0.1775" material="aluminium"/>
+  <xacro:box_part name="support_post_5"
+    sx="0.020" sy="0.020" sz="0.319"
+    x="-0.265" y="0.060" z="0.1775" material="aluminium"/>
+  <xacro:box_part name="support_post_6"
+    sx="0.020" sy="0.020" sz="0.319"
+    x="-0.265" y="-0.060" z="0.1775" material="aluminium"/>
 
   <!-- Battery: 300 x 230 x 58 mm. -->
   <xacro:box_part name="battery"
@@ -140,19 +171,19 @@
     sx="0.100" sy="0.070" sz="0.035"
     x="-0.020" y="-0.040" z="0.1805" material="pc_purple"/>
 
-  <!-- Sensor mast and 2D LiDAR assembly.
+  <!-- Sensor mast and 2D LiDAR assembly, at the narrow (-X) end of the top deck.
        Mast length 247 mm; LiDAR body diameter 70 mm, height 35 mm. -->
   <xacro:vertical_cylinder name="sensor_mast"
     radius="0.008" length="0.247"
-    x="0" y="0" z="0.4635" material="aluminium"/>
+    x="${lidar_x}" y="${lidar_y}" z="0.4635" material="aluminium"/>
 
   <xacro:vertical_cylinder name="lidar_body"
     radius="0.035" length="0.035"
-    x="0" y="0" z="0.6045" material="lidar_brown"/>
+    x="${lidar_x}" y="${lidar_y}" z="0.6045" material="lidar_brown"/>
 
   <xacro:vertical_cylinder name="lidar_top"
     radius="0.014" length="0.012"
-    x="0" y="0" z="0.628" material="lidar_black"/>
+    x="${lidar_x}" y="${lidar_y}" z="0.628" material="lidar_black"/>
 
   <!-- LiDAR scan frame at the top surface of the visual assembly. -->
   <link name="lidar_sensor_link"/>
@@ -160,7 +191,7 @@
   <joint name="lidar_sensor_fixed_joint" type="fixed">
     <parent link="base_footprint"/>
     <child link="lidar_sensor_link"/>
-    <origin xyz="0 0 0.6345" rpy="0 0 0"/>
+    <origin xyz="${lidar_x} ${lidar_y} 0.6345" rpy="0 0 0"/>
   </joint>
 
   <!-- Functional 2D GPU LiDAR sensor. -->
