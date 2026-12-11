@@ -1,0 +1,29 @@
+stations:
+  home:
+    x: 0.0
+    y: 0.0
+    yaw: 0.0
+  ruang_1:
+    x: -3.0
+    y: 2.6
+    yaw: 0.0
+  ruang_2:
+    x: 3.0
+    y: 2.6
+    yaw: 0.0
+  ruang_3:
+    x: -3.0
+    y: 0.0
+    yaw: 0.0
+  ruang_4:
+    x: 3.0
+    y: 0.0
+    yaw: 0.0
+  ruang_5:
+    x: -3.0
+    y: -2.6
+    yaw: 0.0
+  ruang_6:
+    x: 3.0
+    y: -2.6
+    yaw: 0.0

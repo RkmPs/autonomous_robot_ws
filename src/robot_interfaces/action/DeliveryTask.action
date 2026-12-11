@@ -1,0 +1,16 @@
+# Goal: antar dari stasiun pickup ke stasiun dropoff (nama dari stations.yaml)
+string pickup
+string dropoff
+float32 leg_timeout_sec   # per perjalanan, jam dinding; 0 = default delivery_manager
+---
+# Result
+bool success
+string outcome            # SUCCEEDED | FAILED | CANCELED | REJECTED
+string failed_stage       # kosong | VALIDATE | TO_PICKUP | AT_PICKUP | TO_DROPOFF
+string message
+float32 final_distance    # meter ke stasiun terakhir yang dituju; -1.0 bila tidak tersedia
+---
+# Feedback
+string stage              # VALIDATE | TO_PICKUP | AT_PICKUP | TO_DROPOFF
+float32 distance_remaining
+float32 elapsed_sec       # sejak tugas dimulai

@@ -26,6 +26,12 @@ setup(
         'console_scripts': [
             'task_manager = robot_task_manager.task_manager_node:main',
             'task_client = robot_task_manager.task_client:main',
+            'wait_for_map_odom = robot_task_manager.wait_for_map_odom:main',
+            'station_record = robot_task_manager.station_record:main',
+            'delivery_manager = robot_task_manager.delivery_manager_node:main',
+            'transporter_app = robot_task_manager.app_cli:main',
+            'wait_for_sim = robot_task_manager.wait_for_sim:main',
+            'auto_initial_pose = robot_task_manager.auto_initial_pose:main',
         ],
     },
 )

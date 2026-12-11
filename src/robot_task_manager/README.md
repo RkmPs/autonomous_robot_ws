@@ -16,7 +16,8 @@ Status: berfungsi di simulasi. Belum diuji di robot fisik.
 - `robot_task_manager`:
   - node `task_manager` (action server `/transport_task`),
   - klien CLI `task_client`,
-  - `launch/task_manager.launch.py`.
+  - `launch/task_manager.launch.py`,
+  - penjaga urutan start: `wait_for_map_odom` dan `launch/bringup_navigation.launch.py`.
 
 ## Build
 
@@ -51,9 +52,13 @@ ros2 topic pub --once -w 1 /initialpose geometry_msgs/msg/PoseWithCovarianceStam
 ros2 run tf2_ros tf2_echo map odom      # harus menampilkan Translation
 ~~~
 
-4. Nav2, HANYA setelah langkah 3 (lihat "Jebakan"):
-   `ros2 launch robot_bringup navigation.launch.py`
-   Setelah sekitar 15 detik, semua node harus `active [3]`:
+4. Nav2 lewat penjaga urutan (menunggu `map -> odom`, lalu meluncurkan Nav2):
+   `ros2 launch robot_task_manager bringup_navigation.launch.py`
+   Opsi `wait_timeout:=DETIK` (default 60). Jika `map -> odom` tidak muncul sampai batas
+   waktu, Nav2 TIDAK diluncurkan: beri initial pose lalu ulangi. Penjaga tidak mengirim
+   initial pose sendiri. Alternatif manual (tanpa penjaga):
+   `ros2 launch robot_bringup navigation.launch.py`, hanya setelah langkah 3.
+   Setelah sekitar 10 detik, semua node harus `active [3]`:
 
 ~~~bash
 for n in controller_server planner_server behavior_server velocity_smoother \
@@ -140,6 +145,11 @@ Parameter (`task_manager`): `default_timeout_sec` (120.0), `tf_max_age_sec` (2.0
    `final_distance` terukur 0,131 sampai 0,142 m, dekat batas toleransi 0,15 m.
 5. Ada peringatan nama node ganda (`/ros_gz_bridge`) di `ros2 node list`. Belum
    diselidiki.
+6. Kegagalan penjaga (timeout `map -> odom`) membuat launch keluar dengan kode 0. Jangan
+   mengandalkan kode keluar; baca log ("Nav2 TIDAK diluncurkan") atau cek node Nav2.
+7. AMCL memajukan stempel `map -> odom` sampai `transform_tolerance` (1,0 s di
+   `amcl_params.yaml`), jadi umur yang terukur bisa negatif (teramati -0,98 dan -0,99 s).
+   Penjaga menerima umur dari -5,0 s sampai 2,0 s.
 
 ## Hasil uji (simulasi)
 
@@ -155,7 +165,14 @@ Terbukti dengan output terminal:
 | Shutdown saat tugas berjalan (langsung dan lewat launch) | goal Nav2 dibatalkan, FAILED, robot diam, node berhenti dalam 0,8 sampai 0,9 s |
 | Shutdown tanpa tugas (Ctrl+C grup launch) | selesai dalam 0,6 s, tanpa traceback |
 | Klien tanpa server | gagal dengan pesan jelas, exit 2 |
-| Goal kedua saat sibuk, goal NaN, cancel tanpa tugas aktif | ditolak / tidak error (diuji pada versi awal; belum diuji ulang pada versi final) |
+| Penjaga urutan start, `map -> odom` ada (2 kali) | Nav2 menyala otomatis, tujuh node active dalam 8,9 dan 9,7 s, launch berhenti dalam 0,7 s |
+| Penjaga, `map -> odom` tidak ada, `wait_timeout:=8` | timeout 9,9 s, Nav2 tidak diluncurkan, node Nav2 0 |
+| Penjaga, lokalisasi dinyalakan tanpa initial pose, lalu initial pose dikirim | Nav2 menunggu (0 node), setelah initial pose tujuh node active, launch berhenti dalam 1,5 s |
+| Goal NaN dan goal kedua saat tugas berjalan (versi final) | ditolak server (dari log node); goal pertama tetap SUCCEEDED (0,133 m) |
+| Timeout 1,5 s pada goal 1,13 m (versi final) | goal Nav2 dibatalkan, FAILED "timeout 1.5 s", jarak ke goal 0,836 m |
+| Pra-cek gagal karena Nav2 dimatikan (versi final) | REJECTED, alasan terkumpul sekaligus (nav2_action dan nav2_lifecycle) |
+| Goal normal setelah Nav2 dinyalakan lagi, tanpa restart task_manager | SUCCEEDED, final_distance 0,131 m |
+| Cancel tanpa tugas aktif | tidak error (diuji pada versi awal; belum diuji ulang pada versi final) |
 
 Dilaporkan, belum saya verifikasi dengan output mentah: goal lateral, diagonal dengan
 rotasi 90 derajat, timeout 1,5 s, dan cancel dari luar (N0 sampai N7), serta
@@ -163,8 +180,8 @@ hasil di dokumentasi progres Nav2 (obstacle avoidance berhasil di Gazebo).
 
 ## Belum diuji (jangan dianggap lulus)
 
-- Pra-cek gagal karena Nav2 atau lokalisasi mati. Hanya kegagalan "goal di luar peta"
-  yang pernah diuji.
+- Pra-cek gagal karena lokalisasi mati (map_server/AMCL). Yang pernah diuji: goal di luar
+  peta dan Nav2 mati.
 - Cancel saat rotasi murni, saat Nav2 dalam recovery, dan saat ada rintangan.
 - Sinyal berhenti saat pra-cek berjalan atau sebelum Nav2 menjawab goal.
 - Obstacle avoidance berulang, recovery, robustness AMCL, dan performa `/scan`.
@@ -184,10 +201,12 @@ hasil di dokumentasi progres Nav2 (obstacle avoidance berhasil di Gazebo).
 
 ## Langkah berikutnya
 
-1. Uji regresi pada versi final: pra-cek gagal (Nav2 dan lokalisasi dimatikan),
-   goal NaN, goal saat sibuk, timeout kecil.
-2. Penjaga urutan start: Nav2 tidak diluncurkan sebelum `map -> odom` ada, dan
-   initial pose otomatis. Tanpa mengubah `navigation.launch.py`.
+1. Uji regresi versi final: selesai untuk goal NaN, goal saat sibuk, timeout kecil, dan
+   Nav2 mati. Sisa: pra-cek gagal karena lokalisasi mati, dan cancel tanpa tugas aktif
+   pada versi final.
+2. Selesai: penjaga urutan start (`bringup_navigation.launch.py`, tanpa mengubah
+   `navigation.launch.py`). Initial pose otomatis sengaja tidak dibuat (berisiko bila
+   robot sudah dipindah dari titik spawn).
 3. Stasiun bernama (YAML) dan tugas dua titik ambil-antar.
 4. Retry terbatas dan laporan penyebab kegagalan.
 5. Obstacle avoidance berulang, recovery, dan clearing costmap.
